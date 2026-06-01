@@ -8,6 +8,11 @@ import snowflake.connector
 
 def get_private_key():
     private_key_raw = os.environ['SNOWFLAKE_PRIVATE_KEY_RAW']
+    # Azure DevOps may strip newlines from secret variables — restore them
+    if '-----BEGIN' in private_key_raw and '\n' not in private_key_raw:
+        private_key_raw = private_key_raw.replace(' ', '\n')
+        private_key_raw = private_key_raw.replace('-----BEGIN\nPRIVATE\nKEY-----', '-----BEGIN PRIVATE KEY-----')
+        private_key_raw = private_key_raw.replace('-----END\nPRIVATE\nKEY-----', '-----END PRIVATE KEY-----')
     p_key = serialization.load_pem_private_key(
         private_key_raw.encode(),
         password=None,
