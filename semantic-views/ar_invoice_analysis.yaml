@@ -1,0 +1,56 @@
+name: AR_INVOICE_ANALYSIS
+description: Accounts Receivable invoice analysis - deployed via CI/CD pipeline
+tables:
+  - name: INVOICES
+    description: AR invoice records
+    base_table:
+      database: ${DATABASE}
+      schema: ${SCHEMA}
+      table: AR_INVOICES
+    primary_key:
+      columns:
+        - INVOICE_ID
+    dimensions:
+      - name: INVOICE_ID
+        description: Unique invoice identifier
+        expr: INVOICE_ID
+        data_type: VARCHAR(20)
+      - name: INVOICE_DATE
+        description: Date the invoice was issued
+        expr: INVOICE_DATE
+        data_type: DATE
+      - name: CUSTOMER_NAME
+        description: Name of the customer
+        expr: CUSTOMER_NAME
+        data_type: VARCHAR(100)
+      - name: BUSINESS_UNIT
+        description: Business unit (New Equipment, Service, Modernization)
+        expr: BUSINESS_UNIT
+        data_type: VARCHAR(50)
+      - name: PAYMENT_STATUS
+        description: Current payment status (PAID, PENDING, OVERDUE)
+        expr: PAYMENT_STATUS
+        data_type: VARCHAR(20)
+    facts:
+      - name: INVOICE_AMOUNT
+        description: Invoice amount in USD
+        expr: INVOICE_AMOUNT_USD
+        data_type: NUMBER(18,2)
+      - name: DAYS_OUTSTANDING
+        description: Number of days the invoice has been outstanding
+        expr: DAYS_OUTSTANDING
+        data_type: NUMBER(10,0)
+    metrics:
+      - name: TOTAL_REVENUE
+        description: Sum of all invoice amounts
+        expr: SUM(invoices.invoice_amount)
+      - name: AVERAGE_INVOICE_VALUE
+        description: Average invoice amount
+        expr: AVG(invoices.invoice_amount)
+      - name: TOTAL_OVERDUE_AMOUNT
+        description: Total amount of overdue invoices
+        expr: "SUM(CASE WHEN invoices.payment_status = 'OVERDUE' THEN invoices.invoice_amount ELSE 0 END)"
+      - name: INVOICE_COUNT
+        description: Total number of invoices
+        expr: COUNT(invoices.invoice_id)
+relationships: []

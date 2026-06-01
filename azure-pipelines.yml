@@ -1,0 +1,125 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - semantic-views/*
+      - agents/*
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: snowflake-credentials
+
+stages:
+  # ─────────────────────────────────────────────
+  # STAGE 1: Validate (runs on PR and on push)
+  # ─────────────────────────────────────────────
+  - stage: Validate
+    displayName: 'Validate YAML'
+    variables:
+      - group: snowflake-dev
+    jobs:
+      - job: ValidateJob
+        displayName: 'Validate Semantic View YAML'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.11'
+
+          - script: pip install snowflake-connector-python cryptography
+            displayName: 'Install Dependencies'
+
+          - script: python scripts/validate.py
+            displayName: 'Validate Semantic Views'
+            env:
+              SNOWFLAKE_ACCOUNT: $(SNOWFLAKE_ACCOUNT)
+              SNOWFLAKE_USER: $(SNOWFLAKE_USER)
+              SNOWFLAKE_PRIVATE_KEY_RAW: $(SNOWFLAKE_PRIVATE_KEY_RAW)
+              SF_DATABASE: $(SF_DATABASE)
+              SF_SCHEMA: $(SF_SCHEMA)
+              SF_WAREHOUSE: $(SF_WAREHOUSE)
+              SF_ROLE: $(SF_ROLE)
+
+  # ─────────────────────────────────────────────
+  # STAGE 2: Deploy to DEV
+  # ─────────────────────────────────────────────
+  - stage: DeployDev
+    displayName: 'Deploy to DEV'
+    dependsOn: Validate
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    variables:
+      - group: snowflake-dev
+    jobs:
+      - deployment: DeployDevJob
+        displayName: 'Deploy to DEV'
+        environment: dev
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: UsePythonVersion@0
+                  inputs:
+                    versionSpec: '3.11'
+
+                - script: pip install snowflake-connector-python cryptography
+                  displayName: 'Install Dependencies'
+
+                - script: python scripts/deploy.py
+                  displayName: 'Deploy Semantic Views & Agents to DEV'
+                  env:
+                    SNOWFLAKE_ACCOUNT: $(SNOWFLAKE_ACCOUNT)
+                    SNOWFLAKE_USER: $(SNOWFLAKE_USER)
+                    SNOWFLAKE_PRIVATE_KEY_RAW: $(SNOWFLAKE_PRIVATE_KEY_RAW)
+                    SF_DATABASE: $(SF_DATABASE)
+                    SF_SCHEMA: $(SF_SCHEMA)
+                    SF_WAREHOUSE: $(SF_WAREHOUSE)
+                    SF_ROLE: $(SF_ROLE)
+                    BUILD_BUILDID: $(Build.BuildId)
+
+  # ─────────────────────────────────────────────
+  # STAGE 3: Deploy to PROD (requires approval)
+  # ─────────────────────────────────────────────
+  - stage: DeployProd
+    displayName: 'Deploy to PROD'
+    dependsOn: DeployDev
+    condition: succeeded()
+    variables:
+      - group: snowflake-prod
+    jobs:
+      - deployment: DeployProdJob
+        displayName: 'Deploy to PROD'
+        environment: prod
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: UsePythonVersion@0
+                  inputs:
+                    versionSpec: '3.11'
+
+                - script: pip install snowflake-connector-python cryptography
+                  displayName: 'Install Dependencies'
+
+                - script: python scripts/deploy.py
+                  displayName: 'Deploy Semantic Views & Agents to PROD'
+                  env:
+                    SNOWFLAKE_ACCOUNT: $(SNOWFLAKE_ACCOUNT)
+                    SNOWFLAKE_USER: $(SNOWFLAKE_USER)
+                    SNOWFLAKE_PRIVATE_KEY_RAW: $(SNOWFLAKE_PRIVATE_KEY_RAW)
+                    SF_DATABASE: $(SF_DATABASE)
+                    SF_SCHEMA: $(SF_SCHEMA)
+                    SF_WAREHOUSE: $(SF_WAREHOUSE)
+                    SF_ROLE: $(SF_ROLE)
+                    BUILD_BUILDID: $(Build.BuildId)

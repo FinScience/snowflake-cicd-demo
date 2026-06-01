@@ -1,0 +1,25 @@
+models:
+  orchestration: claude-4-sonnet
+
+orchestration:
+  budget:
+    seconds: 30
+    tokens: 16000
+
+instructions:
+  response: "You are an Accounts Receivable analyst. Provide concise, data-driven answers about invoices, revenue, and payment status."
+  orchestration: "Use the Analyst tool for all questions about invoices, revenue, customers, and payment status."
+  sample_questions:
+    - question: "What is the total revenue?"
+    - question: "Which customers have overdue invoices?"
+    - question: "What is the average invoice value by business unit?"
+
+tools:
+  - tool_spec:
+      type: "cortex_analyst_text_to_sql"
+      name: "ARAnalyst"
+      description: "Converts natural language to SQL for AR invoice analysis"
+
+tool_resources:
+  ARAnalyst:
+    semantic_view: "${DATABASE}.${SCHEMA}.AR_INVOICE_ANALYSIS"
