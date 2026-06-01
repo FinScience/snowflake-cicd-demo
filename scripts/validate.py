@@ -1,6 +1,7 @@
 import os
 import sys
 import glob
+import base64
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.backends import default_backend
 import snowflake.connector
@@ -8,11 +9,9 @@ import snowflake.connector
 
 def get_private_key():
     private_key_raw = os.environ['SNOWFLAKE_PRIVATE_KEY_RAW']
-    # Azure DevOps may strip newlines from secret variables — restore them
-    if '-----BEGIN' in private_key_raw and '\n' not in private_key_raw:
-        private_key_raw = private_key_raw.replace(' ', '\n')
-        private_key_raw = private_key_raw.replace('-----BEGIN\nPRIVATE\nKEY-----', '-----BEGIN PRIVATE KEY-----')
-        private_key_raw = private_key_raw.replace('-----END\nPRIVATE\nKEY-----', '-----END PRIVATE KEY-----')
+    # If the value is base64-encoded, decode it first
+    if not private_key_raw.startswith('-----'):
+        private_key_raw = base64.b64decode(private_key_raw).decode('utf-8')
     p_key = serialization.load_pem_private_key(
         private_key_raw.encode(),
         password=None,
