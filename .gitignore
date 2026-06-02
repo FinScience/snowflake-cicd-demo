@@ -1,0 +1,23 @@
+# Ignore private keys and credentials
+*.p8
+*.pem
+rsa_key.*
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
