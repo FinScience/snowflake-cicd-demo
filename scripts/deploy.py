@@ -9,13 +9,10 @@ import snowflake.connector
 
 def get_private_key():
     private_key_raw = os.environ['SNOWFLAKE_PRIVATE_KEY_RAW']
-    # If the value is base64-encoded, decode it first
     if not private_key_raw.startswith('-----'):
         private_key_raw = base64.b64decode(private_key_raw).decode('utf-8')
     p_key = serialization.load_pem_private_key(
-        private_key_raw.encode(),
-        password=None,
-        backend=default_backend()
+        private_key_raw.encode(), password=None, backend=default_backend()
     )
     return p_key.private_bytes(
         encoding=serialization.Encoding.DER,
@@ -36,22 +33,16 @@ def get_connection():
 
 def deploy_semantic_views(conn, database, schema):
     for yaml_file in sorted(glob.glob('semantic-views/*.yaml')):
-        print(f"Deploying semantic view: {yaml_file}")
+        print(f"Deploying: {yaml_file}")
         with open(yaml_file, 'r') as f:
             yaml_content = f.read()
-
         yaml_content = yaml_content.replace('${DATABASE}', database)
         yaml_content = yaml_content.replace('${SCHEMA}', schema)
 
-        sql = f"""CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML(
-            '{database}.{schema}',
-            $${yaml_content}$$
-        );"""
-
+        sql = f"CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML('{database}.{schema}', %s);"
         cursor = conn.cursor()
-        cursor.execute(sql)
-        result = cursor.fetchone()
-        print(f"  Result: {result[0]}")
+        cursor.execute(sql, (yaml_content,))
+        print(f"  Result: {cursor.fetchone()[0]}")
         cursor.close()
 
 
@@ -59,22 +50,17 @@ def deploy_agents(conn, database, schema, build_id='local'):
     for yaml_file in sorted(glob.glob('agents/*.yaml')):
         agent_name = os.path.basename(yaml_file).replace('.yaml', '').upper()
         print(f"Deploying agent: {agent_name}")
-
         with open(yaml_file, 'r') as f:
             spec = f.read()
-
         spec = spec.replace('${DATABASE}', database)
         spec = spec.replace('${SCHEMA}', schema)
 
         sql = f"""CREATE OR REPLACE AGENT {database}.{schema}.{agent_name}
             COMMENT = 'Deployed via CI/CD - Build {build_id}'
-            FROM SPECIFICATION
-            $${spec}$$;"""
-
+            FROM SPECIFICATION $${spec}$$;"""
         cursor = conn.cursor()
         cursor.execute(sql)
-        result = cursor.fetchone()
-        print(f"  Result: {result[0]}")
+        print(f"  Result: {cursor.fetchone()[0]}")
         cursor.close()
 
 
@@ -82,13 +68,10 @@ def main():
     database = os.environ['SF_DATABASE']
     schema = os.environ['SF_SCHEMA']
     build_id = os.environ.get('BUILD_BUILDID', 'local')
-
     conn = get_connection()
     print(f"Connected. Deploying to {database}.{schema}")
-
     deploy_semantic_views(conn, database, schema)
     deploy_agents(conn, database, schema, build_id)
-
     conn.close()
     print("Deployment complete.")
 

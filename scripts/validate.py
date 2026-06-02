@@ -9,13 +9,10 @@ import snowflake.connector
 
 def get_private_key():
     private_key_raw = os.environ['SNOWFLAKE_PRIVATE_KEY_RAW']
-    # If the value is base64-encoded, decode it first
     if not private_key_raw.startswith('-----'):
         private_key_raw = base64.b64decode(private_key_raw).decode('utf-8')
     p_key = serialization.load_pem_private_key(
-        private_key_raw.encode(),
-        password=None,
-        backend=default_backend()
+        private_key_raw.encode(), password=None, backend=default_backend()
     )
     return p_key.private_bytes(
         encoding=serialization.Encoding.DER,
@@ -40,19 +37,13 @@ def validate_semantic_views(conn, database, schema):
         print(f"Validating: {yaml_file}")
         with open(yaml_file, 'r') as f:
             yaml_content = f.read()
-
         yaml_content = yaml_content.replace('${DATABASE}', database)
         yaml_content = yaml_content.replace('${SCHEMA}', schema)
 
-        sql = f"""CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML(
-            '{database}.{schema}',
-            $${yaml_content}$$,
-            TRUE
-        );"""
-
+        sql = f"CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML('{database}.{schema}', %s, TRUE);"
         cursor = conn.cursor()
         try:
-            cursor.execute(sql)
+            cursor.execute(sql, (yaml_content,))
             result = cursor.fetchone()
             print(f"  Valid: {result[0]}")
         except Exception as e:
@@ -60,21 +51,16 @@ def validate_semantic_views(conn, database, schema):
             errors += 1
         finally:
             cursor.close()
-
     return errors
 
 
 def main():
     database = os.environ['SF_DATABASE']
     schema = os.environ['SF_SCHEMA']
-
     conn = get_connection()
     print(f"Connected. Validating against {database}.{schema}")
-
     errors = validate_semantic_views(conn, database, schema)
-
     conn.close()
-
     if errors > 0:
         print(f"FAILED: {errors} semantic view(s) failed validation")
         sys.exit(1)
