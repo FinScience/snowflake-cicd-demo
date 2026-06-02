@@ -212,6 +212,5 @@ MIT
 
 ## Related
 
-- [Medium Article: How to Build a CI/CD Pipeline for Snowflake Semantic Views and Cortex Agents](https://medium.com/@amarrtyajana](https://medium.com/@amarrtyajana2512/how-to-build-a-ci-cd-pipeline-for-snowflake-semantic-views-and-cortex-agents-with-azure-devops-adcc0b96fc05))
 - [Snowflake Semantic Views Documentation](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/semantic-view)
 - [Snowflake Cortex Agents Documentation](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agent)
