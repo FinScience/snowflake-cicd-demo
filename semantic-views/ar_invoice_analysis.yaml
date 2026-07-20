@@ -53,4 +53,7 @@ tables:
       - name: INVOICE_COUNT
         description: Total number of invoices
         expr: COUNT(invoices.invoice_id)
+      - name: AVERAGE_DAYS_OUTSTANDING
+        description: Average number of days invoices have been outstanding
+        expr: AVG(invoices.days_outstanding)
 relationships: []

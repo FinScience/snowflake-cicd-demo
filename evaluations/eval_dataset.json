@@ -1,0 +1,32 @@
+[
+  {
+    "question": "What is the total revenue?",
+    "expected_sql_contains": ["SUM", "INVOICE_AMOUNT"],
+    "expected_result_check": {"type": "exact_value", "value": 490000.00}
+  },
+  {
+    "question": "How many invoices are there?",
+    "expected_sql_contains": ["COUNT", "INVOICE_ID"],
+    "expected_result_check": {"type": "exact_value", "value": 3}
+  },
+  {
+    "question": "What is the total overdue amount?",
+    "expected_sql_contains": ["OVERDUE"],
+    "expected_result_check": {"type": "exact_value", "value": 320000.00}
+  },
+  {
+    "question": "How many overdue invoices are there?",
+    "expected_sql_contains": ["OVERDUE"],
+    "expected_result_check": {"type": "exact_value", "value": 1}
+  },
+  {
+    "question": "What is the average invoice value?",
+    "expected_sql_contains": ["AVG", "INVOICE_AMOUNT"],
+    "expected_result_check": {"type": "approx_value", "value": 163333.33, "tolerance": 1.0}
+  },
+  {
+    "question": "What is the average days outstanding?",
+    "expected_sql_contains": ["AVG", "DAYS_OUTSTANDING"],
+    "expected_result_check": {"type": "approx_value", "value": 31.67, "tolerance": 1.0}
+  }
+]

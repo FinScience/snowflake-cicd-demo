@@ -6,6 +6,7 @@ trigger:
     include:
       - semantic-views/*
       - agents/*
+      - evaluations/*
 
 pr:
   branches:
@@ -15,6 +16,7 @@ pr:
     include:
       - semantic-views/*
       - agents/*
+      - evaluations/*
 
 pool:
   vmImage: ubuntu-latest
@@ -77,9 +79,39 @@ stages:
                     SF_ROLE: $(SF_ROLE)
                     BUILD_BUILDID: $(Build.BuildId)
 
+  - stage: Evaluate
+    displayName: 'Evaluate DEV'
+    dependsOn: DeployDev
+    condition: succeeded()
+    variables:
+      - group: snowflake-dev
+    jobs:
+      - job: EvaluateJob
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.11'
+          - script: pip install -r requirements.txt
+            displayName: 'Install Dependencies'
+          - script: python scripts/evaluate.py
+            displayName: 'Run DEV Evaluation'
+            env:
+              SNOWFLAKE_ACCOUNT: $(SNOWFLAKE_ACCOUNT)
+              SNOWFLAKE_USER: $(SNOWFLAKE_USER)
+              SNOWFLAKE_PRIVATE_KEY_RAW: $(SNOWFLAKE_PRIVATE_KEY_RAW)
+              SF_DATABASE: $(SF_DATABASE)
+              SF_SCHEMA: $(SF_SCHEMA)
+              SF_WAREHOUSE: $(SF_WAREHOUSE)
+              SF_ROLE: $(SF_ROLE)
+              SF_SEMANTIC_VIEW: AR_INVOICE_ANALYSIS
+              EVAL_DATASET: evaluations/eval_dataset.json
+              EVAL_THRESHOLD: '80'
+              EVAL_ENVIRONMENT: DEV
+              BUILD_BUILDID: $(Build.BuildId)
+
   - stage: DeployProd
     displayName: 'Deploy to PROD'
-    dependsOn: DeployDev
+    dependsOn: Evaluate
     condition: succeeded()
     variables:
       - group: snowflake-prod
@@ -107,3 +139,33 @@ stages:
                     SF_WAREHOUSE: $(SF_WAREHOUSE)
                     SF_ROLE: $(SF_ROLE)
                     BUILD_BUILDID: $(Build.BuildId)
+
+  - stage: EvaluateProd
+    displayName: 'Evaluate PROD (Post-Deploy)'
+    dependsOn: DeployProd
+    condition: succeeded()
+    variables:
+      - group: snowflake-prod
+    jobs:
+      - job: EvaluateProdJob
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.11'
+          - script: pip install -r requirements.txt
+            displayName: 'Install Dependencies'
+          - script: python scripts/evaluate.py
+            displayName: 'Run PROD Evaluation'
+            env:
+              SNOWFLAKE_ACCOUNT: $(SNOWFLAKE_ACCOUNT)
+              SNOWFLAKE_USER: $(SNOWFLAKE_USER)
+              SNOWFLAKE_PRIVATE_KEY_RAW: $(SNOWFLAKE_PRIVATE_KEY_RAW)
+              SF_DATABASE: $(SF_DATABASE)
+              SF_SCHEMA: $(SF_SCHEMA)
+              SF_WAREHOUSE: $(SF_WAREHOUSE)
+              SF_ROLE: $(SF_ROLE)
+              SF_SEMANTIC_VIEW: AR_INVOICE_ANALYSIS
+              EVAL_DATASET: evaluations/eval_dataset.json
+              EVAL_THRESHOLD: '80'
+              EVAL_ENVIRONMENT: PROD
+              BUILD_BUILDID: $(Build.BuildId)
